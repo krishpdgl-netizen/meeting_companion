@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meeting Companion</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Public+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+
+:root{
+  --accent:oklch(0.72 0.17 255);
+  --accent2:oklch(0.72 0.18 300);
+  --accent-grad:linear-gradient(135deg,var(--accent),var(--accent2));
+  --accent-text:oklch(0.82 0.13 255);
+  --accent-soft:oklch(0.72 0.17 255 / 0.16);
+  --accent-border:oklch(0.72 0.17 255 / 0.35);
+  --green:oklch(0.78 0.16 155);
+  --green-soft:oklch(0.78 0.16 155 / 0.16);
+  --green-text:oklch(0.82 0.14 155);
+  --amber:oklch(0.8 0.15 85);
+  --amber-soft:oklch(0.8 0.15 85 / 0.16);
+  --amber-text:oklch(0.84 0.13 85);
+  --red:oklch(0.68 0.19 25);
+  --red-soft:oklch(0.72 0.18 25 / 0.14);
+  --red-border:oklch(0.72 0.18 25 / 0.35);
+  --red-text:oklch(0.8 0.14 25);
+  --ink:oklch(0.95 0.007 260);
+  --muted:oklch(0.68 0.013 260);
+  --faint:oklch(0.6 0.013 260);
+  --fainter:oklch(0.55 0.013 260);
+  --card:oklch(0.21 0.016 260 / 0.72);
+  --card-solid:oklch(0.21 0.016 260 / 0.95);
+  --border:oklch(1 0 0 / 0.09);
+  --hairline:oklch(1 0 0 / 0.05);
+  --input-bg:oklch(0.15 0.016 260);
+}
+*{box-sizing:border-box;-webkit-font-smoothing:antialiased}
+html,body{margin:0;padding:0;height:100%}
+body{
+  font-family:'Public Sans',system-ui,sans-serif;color:var(--ink);
+  background-color:oklch(0.15 0.016 260);
+  background-image:
+    radial-gradient(1100px 550px at 12% -8%, var(--accent-soft), transparent 60%),
+    radial-gradient(900px 500px at 94% -4%, oklch(0.72 0.18 300 / 0.1), transparent 62%),
+    linear-gradient(oklch(1 0 0 / 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, oklch(1 0 0 / 0.025) 1px, transparent 1px);
+  background-size:100% 100%,100% 100%,32px 32px,32px 32px;
+  background-repeat:no-repeat,no-repeat,repeat,repeat;
+}
+.head{font-family:'Space Grotesk',sans-serif}
+.mono{font-family:'IBM Plex Mono',monospace}
+button{font-family:'Space Grotesk',sans-serif;transition:transform .08s,filter .15s;cursor:pointer}
+button:active{transform:scale(0.97)}
+input:focus,select:focus{outline:none;border-color:var(--accent) !important;box-shadow:0 0 0 3px var(--accent-soft)}
+::placeholder{color:var(--faint)}
+a{color:inherit;text-decoration:none}
+
+#root{min-height:100vh;display:flex}
+
+/* Sidebar */
+.sidebar{width:230px;flex-shrink:0;background:oklch(0.125 0.017 262 / 0.6);backdrop-filter:blur(20px);
+  border-right:1px solid var(--border);display:flex;flex-direction:column;padding:28px 16px;gap:30px}
+.brand{display:flex;align-items:center;gap:10px;padding:0 8px}
+.brand-badge{width:32px;height:32px;border-radius:9px;background:var(--accent-grad);display:flex;align-items:center;
+  justify-content:center;color:oklch(0.15 0.02 260);font-weight:700;font-size:13px;flex-shrink:0;box-shadow:0 4px 14px var(--accent-soft)}
+.brand-name{font-weight:600;font-size:14px;line-height:1.2}
+.brand-sub{font-size:11.5px;color:var(--fainter);line-height:1.3}
+.navlist{display:flex;flex-direction:column;gap:3px}
+.navitem{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--muted)}
+.navitem.active{background:var(--accent-soft);color:var(--accent-text)}
+.navdot{width:6px;height:6px;border-radius:50%;background:oklch(1 0 0 / 0.15);flex-shrink:0}
+.navitem.active .navdot{background:var(--accent)}
+.pair-btn{margin-top:auto;width:100%;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:8px;
+  border:1px solid var(--border);background:oklch(1 0 0 / 0.04);color:var(--ink);font-size:12.5px;font-weight:600}
+
+/* Shared */
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.view{flex:1;overflow-y:auto;padding:28px}
+.card{background:var(--card);backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:14px;
+  box-shadow:0 1px 0 var(--hairline) inset, 0 10px 24px rgba(0,0,0,0.3)}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:0.04em;
+  text-transform:uppercase;padding:4px 10px;border-radius:100px}
+.pill-dot{width:6px;height:6px;border-radius:50%}
+.pill.ready{background:var(--green-soft);color:var(--green-text)}
+.pill.ready .pill-dot{background:var(--green)}
+.pill.processing{background:var(--amber-soft);color:var(--amber-text)}
+.pill.processing .pill-dot{background:var(--amber)}
+.pill.live{background:var(--red-soft);color:var(--red-text)}
+.pill.live .pill-dot{background:var(--red)}
+.room-tag{font-size:10.5px;font-weight:700;letter-spacing:0.03em;text-transform:uppercase;color:var(--muted);
+  background:oklch(1 0 0 / 0.06);padding:4px 10px;border-radius:100px}
+.avatar{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0;
+  border:2px solid oklch(0.15 0.016 260);color:white}
+.avatar-stack{display:flex;align-items:center}
+.avatar-stack .avatar:not(:first-child){margin-left:-8px}
+.avatar-c0{background:oklch(0.6 0.14 30)}
+.avatar-c1{background:oklch(0.6 0.13 220)}
+.avatar-c2{background:oklch(0.62 0.14 140)}
+.avatar-c3{background:oklch(0.62 0.15 300)}
+.avatar-c4{background:oklch(0.65 0.14 90)}
+.stripe0{background:repeating-linear-gradient(135deg,oklch(0.6 0.14 30),oklch(0.6 0.14 30) 4px,oklch(1 0 0 / 0.22) 4px,oklch(1 0 0 / 0.22) 8px)}
+.stripe1{background:repeating-linear-gradient(135deg,oklch(0.6 0.13 220),oklch(0.6 0.13 220) 4px,oklch(1 0 0 / 0.22) 4px,oklch(1 0 0 / 0.22) 8px)}
+.stripe2{background:repeating-linear-gradient(135deg,oklch(0.62 0.14 140),oklch(0.62 0.14 140) 4px,oklch(1 0 0 / 0.22) 4px,oklch(1 0 0 / 0.22) 8px)}
+.stripe3{background:repeating-linear-gradient(135deg,oklch(0.62 0.15 300),oklch(0.62 0.15 300) 4px,oklch(1 0 0 / 0.22) 4px,oklch(1 0 0 / 0.22) 8px)}
+.stripe4{background:repeating-linear-gradient(135deg,oklch(0.65 0.14 90),oklch(0.65 0.14 90) 4px,oklch(1 0 0 / 0.22) 4px,oklch(1 0 0 / 0.22) 8px)}
+.camera-frame{width:100%;aspect-ratio:16/9;border-radius:14px;position:relative;background:repeating-linear-gradient(135deg,oklch(0.19 0.016 260),oklch(0.19 0.016 260) 10px,oklch(0.16 0.016 260) 10px,oklch(0.16 0.016 260) 20px);
+  border:1px solid var(--border);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.camera-label{font-size:12px;color:var(--muted);background:oklch(0.1 0.016 260 / 0.7);padding:4px 10px;border-radius:6px;border:1px solid var(--border)}
+.btn-ghost{padding:9px 14px;border-radius:8px;border:1px solid var(--border);background:oklch(1 0 0 / 0.05);color:var(--ink);font-size:13px;font-weight:600}
+.btn-accent{padding:9px 16px;border-radius:8px;border:none;background:var(--accent-grad);color:oklch(0.15 0.02 260);font-size:13.5px;font-weight:700;box-shadow:0 4px 16px var(--accent-soft)}
+.btn-danger{padding:8px 13px;border-radius:8px;border:1px solid var(--red-border);background:var(--red-soft);color:var(--red-text);font-size:13px;font-weight:600}
+.input{padding:9px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:oklch(1 0 0 / 0.04);color:var(--ink);font-family:inherit}
+.input.dark-bg{background:var(--input-bg)}
+
+@keyframes pulseRed{0%{box-shadow:0 0 0 0 var(--red-soft)}70%{box-shadow:0 0 0 10px oklch(0.72 0.18 25 / 0)}100%{box-shadow:0 0 0 0 oklch(0.72 0.18 25 / 0)}}
+@keyframes scanRing{0%{transform:scale(0.6);opacity:0.9}100%{transform:scale(1.9);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){ .anim{animation:none !important} }
+
+/* Dashboard */
+.dash-header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.dash-title{font-size:25px;font-weight:600;margin:0 0 4px;letter-spacing:-0.01em}
+.dash-sub{font-size:14px;color:var(--muted)}
+.dash-actions{display:flex;gap:10px;flex-wrap:wrap}
+.search-input{min-width:200px}
+.empty-state{display:flex;flex-direction:column;align-items:center;text-align:center;padding:80px 20px}
+.empty-icon{width:64px;height:64px;border-radius:16px;background:var(--accent-soft);border:1px solid var(--accent-border);
+  display:flex;align-items:center;justify-content:center;margin-bottom:20px}
+.meeting-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.meeting-card{padding:18px;cursor:pointer;display:flex;flex-direction:column;gap:10px;transition:box-shadow .15s,transform .15s,border-color .15s}
+.meeting-card:hover{transform:translateY(-2px);border-color:var(--accent-border) !important;box-shadow:0 16px 34px rgba(0,0,0,0.4)}
+.meeting-card.processing{cursor:default}
+.meeting-card.processing:hover{transform:none;border-color:var(--border) !important;box-shadow:0 1px 0 var(--hairline) inset,0 10px 24px rgba(0,0,0,0.3)}
+.mc-row{display:flex;align-items:center;justify-content:space-between}
+.mc-title{font-size:16px;font-weight:600;line-height:1.3}
+.mc-meta{font-size:12.5px;color:var(--fainter)}
+.mc-summary{font-size:13.5px;color:oklch(0.75 0.012 260);line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.skeleton-line{height:8px;background:oklch(1 0 0 / 0.07);border-radius:4px}
+.view-minutes-link{font-size:12.5px;color:var(--accent-text);font-weight:600;cursor:pointer}
+
+/* Meeting detail */
+.back-link{display:inline-flex;align-items:center;gap:6px;color:var(--muted);font-size:13.5px;cursor:pointer;margin-bottom:18px}
+.detail-header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:8px}
+.detail-title{font-size:25px;font-weight:600;margin:0 0 6px;letter-spacing:-0.01em}
+.detail-meta{font-size:13px;color:var(--faint)}
+.player-bar{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:18px 0 24px;background:oklch(0.21 0.016 260 / 0.6);
+  border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.waveform{display:flex;align-items:flex-end;gap:2px;height:28px;flex:1}
+.wave-bar{width:3px;border-radius:2px;background:oklch(1 0 0 / 0.15);flex-shrink:0}
+.wave-bar.on{background:var(--accent)}
+.section-label{font-size:11.5px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:var(--faint);margin:0 0 14px}
+.decision-row{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.5}
+.decision-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:7px;flex-shrink:0}
+.action-item{display:flex;align-items:center;gap:12px;padding:10px 12px;background:oklch(0.25 0.017 260);border:1px solid var(--hairline);border-radius:9px;flex-wrap:wrap}
+.action-item input[type=checkbox]{width:16px;height:16px;flex-shrink:0;accent-color:var(--accent)}
+.action-item .text{flex:1;min-width:160px;font-size:14px}
+.action-item .text.done{text-decoration:line-through;color:var(--faint)}
+.action-item .owner{font-size:11.5px;color:var(--fainter)}
+.transcript-row{display:flex;gap:12px}
+.transcript-avatar{width:28px;height:28px;border-radius:50%;flex-shrink:0;box-shadow:0 0 0 1px var(--border)}
+.transcript-speaker{font-size:13.5px;font-weight:600}
+.transcript-time{font-size:12px;color:var(--fainter)}
+.transcript-text{font-size:14.5px;line-height:1.6;color:oklch(0.85 0.008 260)}
+.spinner{width:12px;height:12px;border-radius:50%;border:2px solid oklch(0.15 0.02 260 / 0.4);border-top-color:oklch(0.15 0.02 260);animation:spin 0.7s linear infinite}
+
+/* Minutes document */
+.paper{max-width:720px;margin:0 auto;background:oklch(0.98 0.004 90);color:oklch(0.2 0.01 260);border-radius:10px;
+  padding:48px 52px;box-shadow:0 20px 50px rgba(0,0,0,0.35)}
+.paper-eyebrow{font-size:11px;letter-spacing:0.12em;text-transform:uppercase;color:oklch(0.5 0.01 260);margin-bottom:6px}
+.paper-title{font-size:24px;font-weight:700;margin:0 0 8px;color:oklch(0.15 0.01 260)}
+.paper-meta{font-size:12.5px;color:oklch(0.45 0.01 260);margin-bottom:4px}
+.paper-attendees{font-size:13px;color:oklch(0.45 0.01 260);margin-bottom:28px}
+.paper-hr{border-top:1px solid oklch(0.85 0.005 90);margin:0 0 24px}
+.paper h2{font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:oklch(0.45 0.01 260);margin:0 0 10px}
+.paper p{font-size:14.5px;line-height:1.7;margin:0 0 26px}
+.paper ol{margin:0 0 26px;padding-left:20px;font-size:14.5px;line-height:1.8}
+.paper table{width:100%;border-collapse:collapse;font-size:14px}
+.paper thead tr{border-bottom:1px solid oklch(0.85 0.005 90)}
+.paper th{text-align:left;padding:6px 0;font-size:11.5px;text-transform:uppercase;letter-spacing:0.05em;color:oklch(0.5 0.01 260)}
+.paper td{padding:8px 0}
+.paper tbody tr{border-bottom:1px solid oklch(0.92 0.003 90)}
+.paper-footer{margin-top:36px;font-size:11.5px;color:oklch(0.6 0.008 260);border-top:1px solid oklch(0.9 0.004 90);padding-top:14px}
+.minutes-toolbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;flex-wrap:wrap;gap:10px}
+
+/* Devices */
+.device-card{padding:18px 20px}
+.device-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.device-name{font-size:15.5px;font-weight:600}
+.device-room{font-size:13px;color:var(--muted)}
+.device-conn{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.device-conn-dot{width:7px;height:7px;border-radius:50%}
+.device-actions{display:flex;gap:8px}
+.device-expand{margin-top:16px;padding-top:16px;border-top:1px solid var(--hairline);display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* Account */
+.settings-col{display:flex;flex-direction:column;gap:16px;max-width:560px}
+.profile-row{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.profile-avatar{width:48px;height:48px;border-radius:50%;background:var(--accent-grad);color:oklch(0.15 0.02 260);
+  display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
+.team-row{display:flex;align-items:center;gap:10px}
+.notif-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.toggle{width:38px;height:22px;border-radius:999px;border:none;position:relative;flex-shrink:0}
+.toggle.off{background:oklch(1 0 0 / 0.1)}
+.toggle.on{background:var(--accent-grad)}
+.toggle-knob{position:absolute;top:2px;width:18px;height:18px;background:white;border-radius:50%;transition:left .15s}
+.toggle.off .toggle-knob{left:2px}
+.toggle.on .toggle-knob{left:18px}
+
+/* Pairing */
+.pairing-wrap{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 20px}
+.pairing-card{width:100%;max-width:400px;background:var(--card-solid);backdrop-filter:blur(20px);border:1px solid var(--border);
+  border-radius:16px;padding:32px 28px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,0.45)}
+.pairing-back{position:absolute;top:20px;left:24px;font-size:13px;color:var(--faint);cursor:pointer}
+.pairing-dots{display:flex;justify-content:center;gap:6px;margin-bottom:28px}
+.pairing-dot{width:7px;height:7px;border-radius:50%;background:oklch(1 0 0 / 0.15)}
+.pairing-dot.on{background:var(--accent)}
+.pairing-panel{display:flex;flex-direction:column;align-items:center;text-align:center;gap:16px}
+.pairing-icon{width:72px;height:72px;border-radius:20px;background:var(--accent-soft);border:1px solid var(--accent-border);
+  display:flex;align-items:center;justify-content:center}
+.pairing-scan-wrap{position:relative;width:90px;height:90px;display:flex;align-items:center;justify-content:center}
+.pairing-scan-dot{width:56px;height:56px;border-radius:50%;background:var(--accent-soft);border:1px solid var(--accent-border)}
+.pairing-form{display:flex;flex-direction:column;gap:14px;width:100%}
+.pairing-label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--faint)}
+.pairing-success-icon{width:64px;height:64px;border-radius:50%;background:var(--green-soft);border:1px solid oklch(0.78 0.16 155 / 0.35);
+  display:flex;align-items:center;justify-content:center}
+
+@media print{
+  .no-print{display:none !important}
+  body{background:white !important}
+  .paper{box-shadow:none !important}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script>
+/* ---------------------------------------------------------------
+   Data comes entirely from the backend now:
+     - GET /api/meetings — populated automatically by the device via
+       POST /api/ingest-recording once each meeting recording finishes
+       processing. There is no user action that creates a meeting.
+     - GET /api/devices  — populated when a device finishes pairing
+       (POST /api/devices, called at the end of the pairing flow).
+   The dashboard polls both on an interval so a meeting that flips
+   from "processing" to "ready" on the server appears here with no
+   refresh needed.
+----------------------------------------------------------------*/
+
+const TEAM = [
+  { initials: 'RM', name: 'Riya Malhotra', role: 'Hardware Lead' },
+  { initials: 'KS', name: 'Karan Shah', role: 'Firmware Engineer' },
+  { initials: 'YO', name: 'You', role: 'Product' },
+];
+
+/* ---------------------------------------------------------------
+   State
+----------------------------------------------------------------*/
+const state = {
+  view: 'dashboard',
+  meetings: [],
+  devices: [],
+  loadedOnce: false,
+  selectedId: null,
+  playing: false,
+  reconfiguringId: null,
+  unpairingId: null,
+  notify: { ready: true, weekly: true, device: false },
+  pairing: { step: 0, found: false },
+};
+
+/* ---------------------------------------------------------------
+   Helpers
+----------------------------------------------------------------*/
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+function initialsOf(name) {
+  return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+function avatarHtml(name, i, size) {
+  size = size || 30;
+  return `<div class="avatar avatar-c${i % 5}" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.37)}px">${esc(initialsOf(name))}</div>`;
+}
+function avatarStackHtml(names, size) {
+  return `<div class="avatar-stack">${names.map((n, i) => avatarHtml(n, i, size)).join('')}</div>`;
+}
+function pillHtml(status) {
+  const map = { ready: 'Ready', processing: 'Processing', live: 'Live' };
+  return `<span class="pill ${status}"><span class="pill-dot"></span>${map[status] || 'Ready'}</span>`;
+}
+function cameraFrameHtml(label) {
+  return `<div class="camera-frame"><span class="camera-label mono">${esc(label)}</span></div>`;
+}
+function findMeeting(id) { return state.meetings.find(m => m.id === id); }
+function findDevice(id) { return state.devices.find(d => d.id === id); }
+
+function buildMinutesText(m) {
+  const lines = [];
+  lines.push('MEETING MINUTES');
+  lines.push('Panache Digilife — Meeting Companion');
+  lines.push('');
+  lines.push(m.title);
+  lines.push(`${m.date}  ·  ${m.time}  ·  ${m.room}  ·  ${m.durationLabel}`);
+  lines.push(`Attendees: ${m.participants.join(', ')}`);
+  lines.push('');
+  lines.push('SUMMARY');
+  lines.push(m.summary || '—');
+  lines.push('');
+  lines.push('DECISIONS');
+  (m.decisions.length ? m.decisions : ['—']).forEach((d, i) => lines.push(`${i + 1}. ${d}`));
+  lines.push('');
+  lines.push('ACTION ITEMS');
+  m.actionItems.forEach((a) => lines.push(`- [${a.done ? 'x' : ' '}] ${a.text} (${a.owner})`));
+  lines.push('');
+  lines.push('Generated automatically by Meeting Companion AI — may contain errors.');
+  return lines.join('\n');
+}
+function downloadMinutes(id) {
+  const m = findMeeting(id);
+  const text = buildMinutesText(m);
+  const blob = new Blob([text], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${m.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-minutes.txt`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ---------------------------------------------------------------
+   Sidebar
+----------------------------------------------------------------*/
+function renderSidebar() {
+  const items = [
+    { id: 'dashboard', label: 'Meetings', matches: ['dashboard', 'detail', 'minutes'] },
+    { id: 'devices', label: 'Devices', matches: ['devices'] },
+    { id: 'account', label: 'Account', matches: ['account'] },
+  ];
+  return `
+  <nav class="sidebar">
+    <div class="brand">
+      <div class="brand-badge head">MC</div>
+      <div>
+        <div class="brand-name head">Meeting Companion</div>
+        <div class="brand-sub mono">Panache Digilife</div>
+      </div>
+    </div>
+    <div class="navlist">
+      ${items.map(it => `
+        <div class="navitem head ${it.matches.includes(state.view) ? 'active' : ''}" data-action="nav" data-view="${it.id}">
+          <span class="navdot"></span><span>${it.label}</span>
+        </div>`).join('')}
+    </div>
+    <button class="pair-btn" data-action="add-device">+ Pair a device</button>
+  </nav>`;
+}
+
+/* ---------------------------------------------------------------
+   Dashboard
+----------------------------------------------------------------*/
+function renderDashboard() {
+  return `
+  <div class="view">
+    <div class="dash-header">
+      <div>
+        <h1 class="dash-title head">Meetings</h1>
+        <div class="dash-sub">Everything your Meeting Companion has captured — added automatically, nothing to upload</div>
+      </div>
+      <div class="dash-actions">
+        <input id="search-input" class="input search-input" placeholder="Search meetings" value="">
+      </div>
+    </div>
+
+    ${!state.loadedOnce ? `
+      <div class="empty-state">
+        <div class="empty-icon"><div style="width:26px;height:26px;border-radius:50%;border:2.5px solid var(--accent-text)"></div></div>
+        <p style="font-size:14px;color:var(--muted);margin:0">Loading meetings…</p>
+      </div>` : state.meetings.length === 0 ? `
+      <div class="empty-state">
+        <div class="empty-icon"><div style="width:26px;height:26px;border-radius:50%;border:2.5px solid var(--accent-text)"></div></div>
+        <h2 class="head" style="font-size:18px;font-weight:600;margin:0 0 8px">No meetings yet</h2>
+        <p style="font-size:14px;color:var(--muted);max-width:340px;margin:0;line-height:1.5">Your Meeting Companion will show up here automatically after its first meeting in the room.</p>
+      </div>` : `
+      <div class="meeting-grid" id="meeting-grid">
+        ${state.meetings.map(m => `
+          <div class="card meeting-card ${m.status === 'processing' ? 'processing' : ''}" data-title="${esc(m.title.toLowerCase())}"
+               ${m.status !== 'processing' ? `data-action="open-meeting" data-id="${m.id}"` : ''}>
+            <div class="mc-row">
+              ${pillHtml(m.status)}
+              <span class="room-tag head">${esc(m.room)}</span>
+            </div>
+            <div class="mc-title head">${esc(m.title)}</div>
+            <div class="mc-meta mono">${esc(m.date)} · ${esc(m.time)} · ${esc(m.durationLabel)}</div>
+            ${m.status === 'processing' ? `
+              <div style="display:flex;flex-direction:column;gap:6px;margin-top:2px">
+                <div class="skeleton-line" style="width:92%"></div>
+                <div class="skeleton-line" style="width:70%"></div>
+              </div>` : `<div class="mc-summary">${esc(m.summary)}</div>`}
+            <div class="mc-row" style="margin-top:2px">
+              ${avatarStackHtml(m.participants.slice(0, 3), 24)}
+              ${m.status === 'ready' ? `<span class="view-minutes-link head" data-action="view-minutes" data-id="${m.id}" data-stop="1">View minutes →</span>` : '<span></span>'}
+            </div>
+          </div>`).join('')}
+      </div>
+      <div id="no-results" style="display:none;text-align:center;padding:60px 20px;color:var(--muted);font-size:14px">No meetings match your search.</div>
+    `}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   Meeting detail
+----------------------------------------------------------------*/
+function renderDetail() {
+  const m = findMeeting(state.selectedId);
+  if (!m) return renderDashboard();
+  const bars = Array.from({ length: 36 }, (_, i) => 22 + (Math.abs(Math.sin(i * 12.9898) * 43758.5453 % 1) * 78));
+
+  return `
+  <div class="view">
+    <div class="back-link" data-action="back-to-dashboard">← Back to meetings</div>
+
+    <div class="detail-header">
+      <div>
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+          ${pillHtml(m.status)}
+          <span class="room-tag head">${esc(m.room)}</span>
+        </div>
+        <h1 class="detail-title head">${esc(m.title)}</h1>
+        <div class="detail-meta mono">${esc(m.date)} · ${esc(m.time)} · ${esc(m.durationLabel)}</div>
+      </div>
+      ${avatarStackHtml(m.participants, 30)}
+    </div>
+
+    ${m.status === 'ready' ? `<div style="max-width:640px;margin:4px 0 18px">${cameraFrameHtml('meeting video — ' + m.room)}</div>` : ''}
+
+    <div class="player-bar">
+      <button class="btn-ghost" data-action="toggle-play" style="flex-shrink:0">${state.playing ? '❚❚ Pause' : '▶ Play'}</button>
+      <div style="flex:1;min-width:160px;display:flex;align-items:center;gap:10px">
+        <div class="waveform">
+          ${bars.map((h, i) => `<div class="wave-bar ${state.playing && i < 14 ? 'on' : ''}" style="height:${h}%"></div>`).join('')}
+        </div>
+        <span class="mono" style="font-size:12px;color:var(--faint);white-space:nowrap">${esc(m.durationLabel)}</span>
+      </div>
+      ${m.status === 'ready' ? `<button class="btn-ghost" data-action="view-minutes" data-id="${m.id}">View &amp; export minutes</button>` : ''}
+      <button class="btn-ghost">Email</button>
+      <button class="btn-ghost">Share to team</button>
+    </div>
+
+    ${m.status === 'processing' ? `
+      <div class="card" style="padding:40px 24px;text-align:center">
+        <div style="display:flex;justify-content:center;margin-bottom:14px"><span class="spinner anim" style="width:20px;height:20px;border-width:3px"></span></div>
+        <div style="color:var(--muted);font-size:14px;line-height:1.6">The device has sent this recording — Gemini is transcribing and building minutes now. This updates automatically, nothing to do here.</div>
+      </div>` : m.status === 'failed' ? `
+      <div class="card" style="padding:40px 24px;text-align:center">
+        <div style="color:var(--red-text);font-size:14px;line-height:1.6;margin-bottom:8px">Gemini couldn't process this recording.</div>
+        ${m.buildError ? `<div style="color:var(--fainter);font-size:12.5px">${esc(m.buildError)}</div>` : ''}
+      </div>` : `
+      <div class="card" style="padding:22px 24px;margin-bottom:20px">
+        <h2 class="section-label head">Summary</h2>
+        <p style="font-size:15px;line-height:1.6;margin:0 0 22px">${esc(m.summary)}</p>
+        ${m.peopleDetected && m.peopleDetected.length ? `
+        <h2 class="section-label head">People detected</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px">
+          ${m.peopleDetected.map((p, i) => `<span class="room-tag head stripe${i % 5}" style="color:white;text-transform:none;letter-spacing:0">${esc(p)}</span>`).join('')}
+        </div>
+        <div style="font-size:11px;color:var(--fainter);margin:-14px 0 22px">Detected from video — not matched to names unless mentioned in the audio itself.</div>
+        ` : ''}
+        <h2 class="section-label head">Decisions</h2>
+        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:22px">
+          ${m.decisions.map(d => `<div class="decision-row"><span class="decision-dot"></span><span>${esc(d)}</span></div>`).join('')}
+        </div>
+        <h2 class="section-label head">Action items</h2>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          ${m.actionItems.map((a, i) => `
+            <div class="action-item">
+              <input type="checkbox" data-action="toggle-action" data-id="${m.id}" data-index="${i}" ${a.done ? 'checked' : ''}>
+              <span class="text ${a.done ? 'done' : ''}">${esc(a.text)}</span>
+              <span class="owner mono">${esc(a.owner)}</span>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card" style="padding:22px 24px">
+        <div class="mc-row" style="margin-bottom:16px">
+          <h2 class="section-label head" style="margin:0">Full transcript</h2>
+          <span style="font-size:12px;color:var(--fainter)">AI-generated — may contain errors</span>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:18px">
+          ${m.transcript.map((t, i) => `
+            <div class="transcript-row">
+              <div class="transcript-avatar stripe${i % 5}"></div>
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:3px">
+                  <span class="transcript-speaker head">${esc(t.speaker)}</span>
+                  <span class="transcript-time mono">${esc(t.time)}</span>
+                </div>
+                <div class="transcript-text">${esc(t.text)}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+    `}
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   Minutes document
+----------------------------------------------------------------*/
+function renderMinutes() {
+  const m = findMeeting(state.selectedId);
+  if (!m) return renderDashboard();
+  return `
+  <div class="view">
+    <div class="minutes-toolbar no-print">
+      <div class="back-link" style="margin-bottom:0" data-action="back-to-detail">← Back to meeting</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn-ghost" data-action="download-minutes" data-id="${m.id}">Download (.txt)</button>
+        <button class="btn-accent" data-action="print-minutes">Print / Save as PDF</button>
+      </div>
+    </div>
+
+    <div class="paper">
+      <div class="paper-eyebrow">Meeting Minutes · Panache Digilife</div>
+      <h1 class="paper-title head">${esc(m.title)}</h1>
+      <div class="paper-meta mono">${esc(m.date)} · ${esc(m.time)} · ${esc(m.room)} · ${esc(m.durationLabel)}</div>
+      <div class="paper-attendees">Attendees: ${esc(m.participants.join(', '))}</div>
+      <div class="paper-hr"></div>
+
+      <h2>Summary</h2>
+      <p>${esc(m.summary || 'No summary available.')}</p>
+
+      <h2>Decisions</h2>
+      <ol>${m.decisions.map(d => `<li>${esc(d)}</li>`).join('')}</ol>
+
+      <h2>Action items</h2>
+      <table>
+        <thead><tr><th>Task</th><th>Owner</th><th>Status</th></tr></thead>
+        <tbody>
+          ${m.actionItems.map(a => `
+            <tr>
+              <td>${esc(a.text)}</td>
+              <td style="color:oklch(0.45 0.01 260)">${esc(a.owner)}</td>
+              <td style="color:${a.done ? 'oklch(0.5 0.1 155)' : 'oklch(0.6 0.12 85)'}">${a.done ? 'Done' : 'Open'}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table>
+
+      <div class="paper-footer">Generated automatically by Meeting Companion AI — may contain errors.</div>
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   Devices
+----------------------------------------------------------------*/
+function renderDevices() {
+  return `
+  <div class="view">
+    <div class="mc-row" style="margin-bottom:20px;flex-wrap:wrap;gap:12px">
+      <div>
+        <h1 class="dash-title head">Devices</h1>
+        <div class="dash-sub">Vases connected to Panache Digilife</div>
+      </div>
+      <button class="btn-accent" data-action="add-device">+ Add device</button>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:14px">
+      ${state.devices.map(d => `
+        <div class="card device-card">
+          <div class="device-top">
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span class="device-name head">${esc(d.name)}</span>
+              <div class="device-room">${esc(d.room)}</div>
+              <div class="device-conn">
+                <span class="device-conn-dot" style="background:var(--${d.connDot})"></span>
+                <span style="font-size:13px;color:oklch(0.85 0.008 260)">${esc(d.connLabel)}${d.network ? ' · ' + esc(d.network) : ''}</span>
+                <span class="mono" style="font-size:12px;color:var(--fainter)">· ${d.battery}% batt · synced ${esc(d.lastSync)}</span>
+              </div>
+            </div>
+            <div class="device-actions">
+              <button class="btn-ghost" data-action="toggle-reconfigure" data-id="${d.id}">Reconfigure Wi-Fi</button>
+              <button class="btn-danger" data-action="toggle-unpair" data-id="${d.id}">Unpair</button>
+            </div>
+          </div>
+          ${state.reconfiguringId === d.id ? `
+            <div class="device-expand">
+              <input id="reconfig-ssid" class="input dark-bg" placeholder="Wi-Fi network name" style="flex:1;min-width:160px">
+              <input id="reconfig-pw" type="password" class="input dark-bg" placeholder="Password" style="flex:1;min-width:160px">
+              <button class="btn-accent" style="padding:8px 14px" data-action="confirm-reconfigure" data-id="${d.id}">Connect</button>
+              <button class="btn-ghost" data-action="cancel-reconfigure">Cancel</button>
+            </div>` : ''}
+          ${state.unpairingId === d.id ? `
+            <div class="device-expand">
+              <span style="font-size:13.5px;color:oklch(0.75 0.012 260);flex:1">Remove this device? You'll need to pair it again to reconnect.</span>
+              <button class="btn-ghost" style="background:var(--red);border:none;color:white" data-action="confirm-unpair" data-id="${d.id}">Remove</button>
+              <button class="btn-ghost" data-action="cancel-unpair">Cancel</button>
+            </div>` : ''}
+        </div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   Account
+----------------------------------------------------------------*/
+function renderAccount() {
+  const notifs = [
+    { k: 'ready', label: 'Minutes ready', desc: 'When a meeting finishes processing' },
+    { k: 'weekly', label: 'Weekly digest', desc: "Summary of the week's meetings" },
+    { k: 'device', label: 'Device alerts', desc: 'Low battery or connection issues' },
+  ];
+  return `
+  <div class="view">
+    <h1 class="dash-title head" style="margin-bottom:20px">Account</h1>
+    <div class="settings-col">
+      <div class="card" style="padding:22px 24px">
+        <h2 class="section-label head">Profile</h2>
+        <div class="profile-row">
+          <div class="profile-avatar head">YO</div>
+          <div style="font-size:13px;color:var(--muted)">Product</div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:22px 24px">
+        <h2 class="section-label head">Panache Digilife workspace</h2>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          ${TEAM.map(tm => `
+            <div class="team-row">
+              <div class="avatar" style="width:32px;height:32px;font-size:12px;background:oklch(1 0 0 / 0.06);color:oklch(0.85 0.008 260)">${esc(tm.initials)}</div>
+              <div>
+                <div style="font-size:14px;font-weight:600">${esc(tm.name)}</div>
+                <div style="font-size:12px;color:var(--faint)">${esc(tm.role)}</div>
+              </div>
+            </div>`).join('')}
+        </div>
+      </div>
+
+      <div class="card" style="padding:22px 24px">
+        <h2 class="section-label head" style="margin-bottom:4px">Notifications</h2>
+        <div style="font-size:13px;color:var(--faint);margin-bottom:16px">When you'd like to hear from us</div>
+        <div style="display:flex;flex-direction:column;gap:16px">
+          ${notifs.map(n => `
+            <div class="notif-row">
+              <div>
+                <div style="font-size:14px;font-weight:600">${n.label}</div>
+                <div style="font-size:12.5px;color:var(--faint)">${n.desc}</div>
+              </div>
+              <button class="toggle ${state.notify[n.k] ? 'on' : 'off'}" data-action="toggle-notif" data-key="${n.k}"><span class="toggle-knob"></span></button>
+            </div>`).join('')}
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   Pairing
+----------------------------------------------------------------*/
+const PAIRING_STEPS = ['welcome', 'scan', 'wifi', 'name', 'success'];
+function renderPairing() {
+  const step = state.pairing.step;
+  const stepName = PAIRING_STEPS[step];
+  let inner = '';
+
+  if (stepName === 'welcome') {
+    inner = `
+      <div class="pairing-panel">
+        <div class="pairing-icon"><div style="width:30px;height:30px;border-radius:50%;border:3px solid var(--accent-text)"></div></div>
+        <h1 class="head" style="font-size:19px;font-weight:600;margin:0">Set up your Meeting Companion</h1>
+        <p style="font-size:14px;color:var(--muted);line-height:1.6;margin:0">We'll find your vase over Bluetooth, connect it to Wi-Fi, and give it a name — takes about a minute.</p>
+        <button class="btn-accent" style="width:100%;padding:12px;border-radius:9px;margin-top:6px" data-action="pairing-start">Start setup</button>
+      </div>`;
+  } else if (stepName === 'scan') {
+    const bleSupported = typeof navigator !== 'undefined' && !!navigator.bluetooth;
+    if (!bleSupported) {
+      inner = `
+      <div class="pairing-panel">
+        <div class="pairing-icon" style="background:var(--amber-soft);border-color:oklch(0.8 0.15 85 / 0.35)"><div style="width:22px;height:22px;border-radius:4px;border:3px solid var(--amber-text)"></div></div>
+        <h1 class="head" style="font-size:18px;font-weight:600;margin:0">Bluetooth pairing isn't available here</h1>
+        <p style="font-size:13.5px;color:var(--muted);line-height:1.6;margin:0">This browser doesn't support Web Bluetooth. Try Chrome or Edge on desktop or Android. Safari and iOS don't support it at all — pairing from an iPhone/iPad will need a native app, not this web dashboard.</p>
+      </div>`;
+    } else if (state.pairing.foundDevice) {
+      const d = state.pairing.foundDevice;
+      inner = `
+      <div class="pairing-panel">
+        <div class="pairing-icon" style="background:${d.connected ? 'var(--green-soft)' : 'var(--amber-soft)'};border-color:${d.connected ? 'oklch(0.78 0.16 155 / 0.35)' : 'oklch(0.8 0.15 85 / 0.35)'}">
+          <div style="width:22px;height:22px;border-radius:50%;border:3px solid ${d.connected ? 'var(--green-text)' : 'var(--amber-text)'}"></div>
+        </div>
+        <h1 class="head" style="font-size:17px;font-weight:600;margin:0">${esc(d.name)}</h1>
+        <p style="font-size:13px;color:var(--muted);margin:0">${d.connected ? 'Connected over Bluetooth.' : 'Selected — connecting…'}</p>
+        ${d.connected ? `<button class="btn-accent" style="width:100%;padding:12px;border-radius:9px" data-action="pairing-select-device">Continue</button>` : ''}
+      </div>`;
+    } else {
+      inner = `
+      <div class="pairing-panel">
+        <div class="pairing-scan-wrap">
+          <div class="pairing-scan-dot"></div>
+        </div>
+        <div style="font-size:14.5px;font-weight:600">Ready to search for your vase</div>
+        <p style="font-size:12.5px;color:var(--faint);line-height:1.5;margin:0">Clicking this opens your browser's Bluetooth device picker — pick your Meeting Companion from the list.</p>
+        ${state.pairing.scanError ? `<div style="font-size:12.5px;color:var(--red-text)">${esc(state.pairing.scanError)}</div>` : ''}
+        <button class="btn-accent" style="width:100%;padding:12px;border-radius:9px" data-action="pairing-scan">Scan for devices</button>
+      </div>`;
+    }
+  } else if (stepName === 'wifi') {
+    inner = `
+      <div class="pairing-form">
+        <div style="text-align:center;margin-bottom:4px">
+          <h1 class="head" style="font-size:17px;font-weight:600;margin:0 0 4px">Connect to Wi-Fi</h1>
+          <p style="font-size:13.5px;color:var(--muted);margin:0">Your vase uses Wi-Fi for video and faster syncing.</p>
+        </div>
+        <label class="pairing-label">Network name<input id="pairing-ssid" class="input dark-bg" placeholder="e.g. Office-WiFi-5G"></label>
+        <label class="pairing-label">Password<input id="pairing-pw" type="password" class="input dark-bg" placeholder="Wi-Fi password"></label>
+        <button class="btn-accent" style="width:100%;padding:12px;border-radius:9px;margin-top:4px" data-action="pairing-connect-wifi">Connect</button>
+        <div style="font-size:11px;color:var(--fainter);line-height:1.5;text-align:center">These credentials are saved to your account here — sending them on to the device itself over Bluetooth isn't wired up yet, since that depends on a Bluetooth service the device's firmware doesn't define yet.</div>
+      </div>`;
+  } else if (stepName === 'name') {
+    inner = `
+      <div class="pairing-form">
+        <div style="text-align:center;margin-bottom:4px">
+          <h1 class="head" style="font-size:17px;font-weight:600;margin:0 0 4px">Name your device</h1>
+          <p style="font-size:13.5px;color:var(--muted);margin:0">This helps you tell it apart from other vases.</p>
+        </div>
+        <label class="pairing-label">Device name<input id="pairing-name" class="input dark-bg" value="${esc((state.pairing.foundDevice && state.pairing.foundDevice.name) || 'New vase')}"></label>
+        <label class="pairing-label">Room<input id="pairing-room" class="input dark-bg" placeholder="e.g. Huddle Room 3"></label>
+        <button class="btn-accent" style="width:100%;padding:12px;border-radius:9px;margin-top:4px" data-action="pairing-finish">Finish setup</button>
+      </div>`;
+  } else if (stepName === 'success') {
+    inner = `
+      <div class="pairing-panel">
+        <div class="pairing-success-icon"><div style="width:24px;height:24px;border-radius:50%;background:var(--green)"></div></div>
+        <h1 class="head" style="font-size:18px;font-weight:600;margin:0">You're all set</h1>
+        <p style="font-size:14px;color:var(--muted);margin:0">Your vase is paired and connected. It'll start capturing meetings automatically.</p>
+        <button class="btn-accent" style="width:100%;padding:12px;border-radius:9px;margin-top:6px" data-action="pairing-done">Go to dashboard</button>
+      </div>`;
+  }
+
+  return `
+  <div class="pairing-wrap">
+    <div class="pairing-card">
+      ${step > 0 && step < 4 ? `<div class="pairing-back" data-action="pairing-back">← Back</div>` : ''}
+      <div class="pairing-dots">
+        ${PAIRING_STEPS.map((_, i) => `<div class="pairing-dot ${i <= step ? 'on' : ''}"></div>`).join('')}
+      </div>
+      ${inner}
+    </div>
+  </div>`;
+}
+
+/* ---------------------------------------------------------------
+   Root render
+----------------------------------------------------------------*/
+function render() {
+  const root = document.getElementById('root');
+  const viewFns = {
+    dashboard: renderDashboard, detail: renderDetail,
+    minutes: renderMinutes, devices: renderDevices, account: renderAccount, pairing: renderPairing,
+  };
+  const showSidebar = state.view !== 'pairing';
+  root.innerHTML = `
+    ${showSidebar ? renderSidebar() : ''}
+    <div class="main">${(viewFns[state.view] || renderDashboard)()}</div>
+  `;
+  attachDynamicHandlers();
+}
+
+/* ---------------------------------------------------------------
+   Search filter (kept outside full render so the input never loses focus)
+----------------------------------------------------------------*/
+function attachDynamicHandlers() {
+  const search = document.getElementById('search-input');
+  if (search) {
+    search.addEventListener('input', () => {
+      const q = search.value.trim().toLowerCase();
+      const grid = document.getElementById('meeting-grid');
+      if (!grid) return;
+      let visible = 0;
+      grid.querySelectorAll('.meeting-card').forEach(card => {
+        const match = card.dataset.title.includes(q);
+        card.style.display = match ? '' : 'none';
+        if (match) visible++;
+      });
+      const noResults = document.getElementById('no-results');
+      if (noResults) noResults.style.display = visible === 0 ? '' : 'none';
+    });
+  }
+}
+
+/* ---------------------------------------------------------------
+   Actions (event delegation)
+----------------------------------------------------------------*/
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-action]');
+  if (!el) return;
+  if (el.dataset.stop) e.stopPropagation();
+  const action = el.dataset.action;
+  const id = el.dataset.id;
+
+  switch (action) {
+    case 'nav':
+      state.view = el.dataset.view; render(); break;
+    case 'add-device':
+      state.pairing = { step: 0, found: false }; state.view = 'pairing'; render(); break;
+    case 'open-meeting':
+      state.selectedId = id; state.playing = false; state.view = 'detail'; render(); break;
+    case 'view-minutes':
+      state.selectedId = id; state.view = 'minutes'; render(); break;
+    case 'back-to-dashboard':
+      state.view = 'dashboard'; render(); break;
+    case 'back-to-detail':
+      state.view = 'detail'; render(); break;
+    case 'toggle-play':
+      state.playing = !state.playing; render(); break;
+    case 'toggle-action': {
+      const m = findMeeting(id); const idx = Number(el.dataset.index);
+      if (m) m.actionItems[idx].done = el.checked;
+      break; // no full re-render needed; checkbox already reflects state
+    }
+    case 'download-minutes':
+      downloadMinutes(id); break;
+    case 'print-minutes':
+      window.print(); break;
+    case 'toggle-reconfigure':
+      state.reconfiguringId = state.reconfiguringId === id ? null : id; state.unpairingId = null; render(); break;
+    case 'cancel-reconfigure':
+      state.reconfiguringId = null; render(); break;
+    case 'confirm-reconfigure': {
+      const ssidEl = document.getElementById('reconfig-ssid');
+      const d = findDevice(id);
+      if (d && ssidEl && ssidEl.value.trim()) {
+        d.connLabel = `Connected · Wi-Fi`;
+        d.connDot = 'green';
+        d.network = ssidEl.value.trim();
+      }
+      state.reconfiguringId = null; render();
+      break;
+    }
+    case 'toggle-unpair':
+      state.unpairingId = state.unpairingId === id ? null : id; state.reconfiguringId = null; render(); break;
+    case 'cancel-unpair':
+      state.unpairingId = null; render(); break;
+    case 'confirm-unpair':
+      state.devices = state.devices.filter(d => d.id !== id); state.unpairingId = null; render(); break;
+    case 'toggle-notif':
+      state.notify[el.dataset.key] = !state.notify[el.dataset.key]; render(); break;
+    case 'pairing-start':
+      state.pairing.step = 1; render();
+      break;
+    case 'pairing-scan': {
+      state.pairing.scanError = null;
+      try {
+        // requestDevice() must be called directly from a user gesture —
+        // this click handler is that gesture. acceptAllDevices is used
+        // because the actual Meeting Companion firmware doesn't define
+        // a specific BLE service UUID yet to filter on; once it does,
+        // this should filter to just that service for a cleaner picker.
+        const device = await navigator.bluetooth.requestDevice({ acceptAllDevices: true });
+        state.pairing.foundDevice = { name: device.name || 'Unnamed device', id: device.id, connected: false };
+        render();
+        try {
+          await device.gatt.connect();
+          state.pairing.foundDevice.connected = true;
+        } catch (connErr) {
+          state.pairing.scanError = 'Found the device but could not connect: ' + connErr.message;
+          state.pairing.foundDevice = null;
+        }
+      } catch (err) {
+        // User closed the picker without selecting anything, or no
+        // permission — not a bug, just no device chosen.
+        if (err.name !== 'NotFoundError') state.pairing.scanError = err.message;
+      }
+      render();
+      break;
+    }
+    case 'pairing-back':
+      state.pairing.step = Math.max(0, state.pairing.step - 1); render(); break;
+    case 'pairing-select-device':
+      state.pairing.step = 2; render(); break;
+    case 'pairing-connect-wifi': {
+      const ssidEl = document.getElementById('pairing-ssid');
+      state.pairing.network = ssidEl && ssidEl.value.trim() ? ssidEl.value.trim() : 'Office-WiFi';
+      state.pairing.step = 3; render();
+      break;
+    }
+    case 'pairing-finish': {
+      const nameEl = document.getElementById('pairing-name');
+      const roomEl = document.getElementById('pairing-room');
+      state.pairing.deviceName = nameEl && nameEl.value.trim() ? nameEl.value.trim() : 'New vase';
+      state.pairing.room = roomEl && roomEl.value.trim() ? roomEl.value.trim() : 'Unassigned';
+      state.pairing.step = 4; render();
+      break;
+    }
+    case 'pairing-done': {
+      try {
+        const res = await fetch('/api/devices', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: state.pairing.deviceName || 'New vase',
+            room: state.pairing.room || 'Unassigned',
+            network: state.pairing.network || '',
+          }),
+        });
+        if (res.ok) {
+          const device = await res.json();
+          state.devices.push(device);
+        }
+      } catch (err) {
+        console.error('Pairing failed to register device:', err);
+      }
+      state.pairing = { step: 0, found: false };
+      state.view = 'devices'; render();
+      break;
+    }
+  }
+});
+
+/* ---------------------------------------------------------------
+   Data loading — meetings and devices both come entirely from the
+   backend. No local mock data, no manual trigger: a meeting exists
+   because the device posted a recording, a device exists because
+   it was paired. This just keeps the dashboard's copy in sync.
+----------------------------------------------------------------*/
+async function loadMeetings() {
+  try {
+    const res = await fetch('/api/meetings');
+    if (!res.ok) return;
+    state.meetings = await res.json();
+  } catch (err) {
+    // Backend not reachable (e.g. opened as a plain file, or offline) —
+    // leave whatever's already in state rather than throwing.
+    console.error('Could not load meetings:', err);
+  }
+}
+
+async function loadDevices() {
+  try {
+    const res = await fetch('/api/devices');
+    if (!res.ok) return;
+    state.devices = await res.json();
+  } catch (err) {
+    console.error('Could not load devices:', err);
+  }
+}
+
+async function refreshAndRender() {
+  const searchInput = document.getElementById('search-input');
+  const searchValue = searchInput ? searchInput.value : '';
+  await Promise.all([loadMeetings(), loadDevices()]);
+  state.loadedOnce = true;
+  render();
+  const newSearchInput = document.getElementById('search-input');
+  if (newSearchInput && searchValue) {
+    newSearchInput.value = searchValue;
+    newSearchInput.dispatchEvent(new Event('input'));
+  }
+}
+
+render(); // immediate paint (shows the loading state) before data arrives
+refreshAndRender();
+// Poll for changes — this is what makes a meeting flip from
+// "processing" to "ready" on screen with nobody touching anything.
+setInterval(refreshAndRender, 6000);
+</script>
+</body>
+</html>

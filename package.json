@@ -1,0 +1,11 @@
+{
+  "name": "meeting-companion",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Meeting Companion dashboard + Gemini 3.1 Flash-Lite backend. Devices push finished recordings automatically; the dashboard just displays what the backend has.",
+  "dependencies": {
+    "@google/genai": "^2.16.0",
+    "@vercel/kv": "^2.0.0",
+    "formidable": "^3.5.1"
+  }
+}
